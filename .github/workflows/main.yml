@@ -1,5 +1,5 @@
-# @new200013 — NEW200013 4K VIDEO PLAYER MAX v146.0 SINGLE DIRECT APK WORKFLOW
-name: Build New200013 4K Video Player MAX v146 APK
+# @new200013 — NEW200013 4K VIDEO PLAYER MAX v147.0 SINGLE DIRECT APK WORKFLOW
+name: Build New200013 4K Video Player MAX v147 APK
 
 on:
   push:
@@ -45,7 +45,27 @@ jobs:
         gradle-version: '8.11.1'
         cache-read-only: false
 
-    - name: Verify Extracted Repository (~115MB) & Build Debug APK (HTTP 429 Retry)
+    - name: Configure Google Maven Central Mirror (Zero HTTP 429)
+      run: |
+        mkdir -p ~/.gradle/init.d
+        cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+        allprojects {
+            buildscript {
+                repositories {
+                    maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                    google()
+                    mavenCentral()
+                }
+            }
+            repositories {
+                maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                google()
+                mavenCentral()
+            }
+        }
+        EOF
+
+    - name: Verify Extracted Repository (~115MB) & Build Debug APK
       env:
         GRADLE_OPTS: "-Xmx6144m -Dorg.gradle.daemon=false -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.http.connectionTimeout=60000"
       run: |
@@ -56,7 +76,7 @@ jobs:
           exit 1
         fi
         PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-        echo "Building New200013 4K Video Player MAX v146 in: $PROJECT_DIR (@new200013)"
+        echo "Building New200013 4K Video Player MAX v147 in: $PROJECT_DIR (@new200013)"
         cd "$PROJECT_DIR"
         du -sh .
         if [ -f "gradle/wrapper/gradle-wrapper.properties" ]; then
@@ -73,7 +93,7 @@ jobs:
             exit 1
           fi
           SLEEP_SEC=$((ATTEMPT * 15))
-          echo "Gradle attempt $ATTEMPT hit rate-limit/network issue. Sleeping ${SLEEP_SEC}s before retry..."
+          echo "Gradle attempt $ATTEMPT hit network issue. Sleeping ${SLEEP_SEC}s before retry..."
           sleep "$SLEEP_SEC"
           ATTEMPT=$((ATTEMPT + 1))
         done
@@ -86,17 +106,17 @@ jobs:
           echo "ERROR: APK not generated!"
           exit 1
         fi
-        cp "$APK_PATH" "out_apk/New200013-4K-Video-Player-MAX-v146.apk"
-        unzip -t -q "out_apk/New200013-4K-Video-Player-MAX-v146.apk"
-        sha256sum "out_apk/New200013-4K-Video-Player-MAX-v146.apk" > "out_apk/SHA256SUMS.txt"
+        cp "$APK_PATH" "out_apk/New200013-4K-Video-Player-MAX-v147.apk"
+        unzip -t -q "out_apk/New200013-4K-Video-Player-MAX-v147.apk"
+        sha256sum "out_apk/New200013-4K-Video-Player-MAX-v147.apk" > "out_apk/SHA256SUMS.txt"
         ls -lh out_apk/
 
     - name: Upload Direct Single APK to Actions Artifacts (compression-level 0)
       uses: actions/upload-artifact@v4
       with:
-        name: New200013-4K-Video-Player-MAX-v146-APK
+        name: New200013-4K-Video-Player-MAX-v147-APK
         path: |
-          out_apk/New200013-4K-Video-Player-MAX-v146.apk
+          out_apk/New200013-4K-Video-Player-MAX-v147.apk
           out_apk/SHA256SUMS.txt
         compression-level: 0
         retention-days: 30
@@ -105,9 +125,9 @@ jobs:
       uses: softprops/action-gh-release@v2
       continue-on-error: true
       with:
-        tag_name: v146.0-max
-        name: New200013 4K Video Player MAX v146.0 (@new200013)
-        body: "v146.0 MAX — Latest AndroidX Media3 1.12.0-beta01 Official Dolby Vision -> HEVC Fallback + Zero White Flash Exit (@new200013)."
+        tag_name: v147.0-max
+        name: New200013 4K Video Player MAX v147.0 (@new200013)
+        body: "v147.0 MAX — Google Maven Mirror (Zero HTTP 429) + Media3 1.12.0-beta01 Official DV->HEVC Fallback + Zero Flash Exit (@new200013)."
         files: |
-          out_apk/New200013-4K-Video-Player-MAX-v146.apk
+          out_apk/New200013-4K-Video-Player-MAX-v147.apk
           out_apk/SHA256SUMS.txt
